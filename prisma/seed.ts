@@ -563,7 +563,7 @@ KYDS reminds us that an intellectual community does not depend on a single postc
   console.log("--------------------------------------------------------");
   console.log(`  Admin Login URL : /admin/login`);
   console.log(`  Admin Email     : ${adminEmail}`);
-  console.log(`  Admin Password  : ${adminPassword}`);
+  console.log(`  Admin Password  : [redacted]`);
   console.log("========================================================\n");
 }
 
