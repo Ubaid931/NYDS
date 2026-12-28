@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("EDITOR") // ADMIN | EDITOR
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SiteContent {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  title        String
+  subtitle     String?
+  body         String
+  metadataJson String?
+  updatedAt    DateTime @updatedAt
+}
+
+model Initiative {
+  id                   String              @id @default(cuid())
+  title                String
+  slug                 String              @unique
+  summary              String
+  fullContent          String
+  format               String?
+  participationDetails String?
+  status               String              @default("ACTIVE") // ACTIVE | UPCOMING | COMPLETED
+  registrationOpen     Boolean             @default(false)
+  eventDate            String?
+  venue                String?
+  coverImage           String?
+  featured             Boolean             @default(false)
+  displayOrder         Int                 @default(0)
+  registrations        EventRegistration[]
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+}
+
+model Article {
+  id            String    @id @default(cuid())
+  title         String
+  subtitle      String?
+  slug          String    @unique
+  summary       String
+  content       String
+  category      String
+  authorName    String
+  authorBio     String?
+  coverImage    String?
+  imageCredit   String?
+  status        String    @default("DRAFT") // DRAFT | SCHEDULED | PUBLISHED | UNPUBLISHED
+  publishedAt   DateTime?
+  scheduledAt   DateTime?
+  editorialNote String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model ArticleSubmission {
+  id                String   @id @default(cuid())
+  referenceCode     String   @unique
+  title             String
+  subtitle          String?
+  authorName        String
+  authorEmail       String
+  authorBio         String?
+  category          String
+  summary           String
+  content           String
+  attachmentUrl     String?
+  consentAccepted   Boolean
+  status            String   @default("PENDING") // PENDING | UNDER_REVIEW | REVISION_REQUESTED | APPROVED | DECLINED
+  editorialNotes    String?
+  promotedArticleId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model TeamMember {
+  id           String   @id @default(cuid())
+  name         String
+  role         String
+  department   String // Founders & Core Team | Editorial | Creative | Outreach
+  bio          String
+  photoUrl     String?
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Application {
+  id           String   @id @default(cuid())
+  type         String // MEMBERSHIP | VOLUNTEER | COLLABORATION
+  fullName     String
+  email        String
+  phone        String?
+  organisation String?
+  message      String
+  status       String   @default("NEW") // NEW | REVIEWED | ACCEPTED | ARCHIVED
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model EventRegistration {
+  id            String     @id @default(cuid())
+  referenceCode String     @unique
+  initiativeId  String
+  initiative    Initiative @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
+  fullName      String
+  email         String
+  phone         String?
+  institution   String?
+  notes         String?
+  status        String     @default("CONFIRMED") // CONFIRMED | WAITLISTED | CANCELLED
+  createdAt     DateTime   @default(now())
+}
+
+model NewsletterSubscriber {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  consented        Boolean  @default(true)
+  active           Boolean  @default(true)
+  unsubscribeToken String   @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model ContactMessage {
+  id          String   @id @default(cuid())
+  name        String
+  email       String
+  enquiryType String   @default("GENERAL") // GENERAL | MEDIA | COLLABORATION
+  subject     String
+  message     String
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
