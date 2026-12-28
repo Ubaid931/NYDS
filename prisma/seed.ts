@@ -12,11 +12,7 @@ async function main() {
 
   await prisma.user.upsert({
     where: { email: adminEmail },
-    update: {
-      name: "KYDS Editorial Desk",
-      passwordHash,
-      role: "ADMIN",
-    },
+    update: {},
     create: {
       name: "KYDS Editorial Desk",
       email: adminEmail,
@@ -129,7 +125,7 @@ async function main() {
   for (const item of siteContents) {
     await prisma.siteContent.upsert({
       where: { key: item.key },
-      update: item,
+      update: {},
       create: item,
     });
   }
@@ -227,7 +223,7 @@ Many young researchers produce rigorous observations that rarely leave universit
   for (const init of initiatives) {
     const record = await prisma.initiative.upsert({
       where: { slug: init.slug },
-      update: init,
+      update: {},
       create: init,
     });
     createdInitiatives[init.slug] = record.id;
@@ -390,7 +386,7 @@ KYDS reminds us that an intellectual community does not depend on a single postc
   for (const article of articles) {
     await prisma.article.upsert({
       where: { slug: article.slug },
-      update: article,
+      update: {},
       create: article,
     });
   }

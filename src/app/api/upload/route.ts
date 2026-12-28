@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import path from "node:path";
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
+import { put } from "@vercel/blob";
 import { getSessionUser } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 const MANUSCRIPT_EXTENSIONS = new Set([".pdf", ".doc", ".docx", ".txt", ".md"]);
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (fits Vercel serverless body limit)
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
@@ -43,12 +45,6 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
-      if (file.size > 4 * 1024 * 1024) {
-        return NextResponse.json(
-          { error: "Image must be smaller than 4 MB." },
-          { status: 400 }
-        );
-      }
     } else if (kind === "manuscript") {
       if (!MANUSCRIPT_EXTENSIONS.has(ext)) {
         return NextResponse.json(
@@ -56,30 +52,41 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
-      if (file.size > 5 * 1024 * 1024) {
-        return NextResponse.json(
-          { error: "Manuscript file must be smaller than 5 MB." },
-          { status: 400 }
-        );
-      }
     } else {
       return NextResponse.json({ error: "Invalid upload category." }, { status: 400 });
     }
 
-    const uploadsDir = path.join(process.cwd(), "public", "uploads");
-    await fs.mkdir(uploadsDir, { recursive: true });
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: "File must be smaller than 4 MB." },
+        { status: 400 }
+      );
+    }
 
     const safePrefix = kind === "image" ? "img" : "ms";
     const filename = `${safePrefix}-${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
-    const targetPath = path.join(uploadsDir, filename);
-
     const bytes = new Uint8Array(await file.arrayBuffer());
-    await fs.writeFile(targetPath, bytes);
 
     let extractedText = "";
     if (ext === ".txt" || ext === ".md") {
       extractedText = new TextDecoder().decode(bytes).slice(0, 50_000);
     }
+
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      const blob = await put(`kyds/${filename}`, file, {
+        access: "public",
+      });
+      return NextResponse.json({
+        url: blob.url,
+        originalName: file.name,
+        extractedText,
+      });
+    }
+
+    const uploadsDir = path.join(process.cwd(), "public", "uploads");
+    await fs.mkdir(uploadsDir, { recursive: true });
+    const targetPath = path.join(uploadsDir, filename);
+    await fs.writeFile(targetPath, bytes);
 
     return NextResponse.json({
       url: `/uploads/${filename}`,
